@@ -329,8 +329,9 @@ function hasSave(n = curSlot()) { try { return !!localStorage.getItem(slotKey(n)
 function readSave(n = curSlot()) { try { return JSON.parse(localStorage.getItem(slotKey(n))); } catch (e) { return null; } }
 function writeSave() {
   const p = G.player;
+  if (!G.sid) G.sid = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);   // names this save file for good, so a Pokémon exported from it can find its way back
   const data = {
-    v: 1, gv: (typeof GAME_VERSION !== 'undefined' ? String(GAME_VERSION) : null), t: Date.now(), switches: G.switches, vars: G.vars, selfsw: G.selfsw, party: G.party, items: G.items, name: G.name, starterName: G.starterName, money: G.money, trainerId: G.trainerId,
+    v: 1, sid: G.sid, gv: (typeof GAME_VERSION !== 'undefined' ? String(GAME_VERSION) : null), t: Date.now(), switches: G.switches, vars: G.vars, selfsw: G.selfsw, party: G.party, items: G.items, name: G.name, starterName: G.starterName, money: G.money, trainerId: G.trainerId,
     runningShoes: !!G.runningShoes, surfing: !!G.surfing, playFrames: G.playFrames, healPoint: G.healPoint || null, erasedEv: G.erasedEv || {}, berries: G.berries || {}, box: G.box || [], pc: G.pc || null, tradeOut: G.tradeOut || [], tradePending: G.tradePending || null, tradeSeen: G.tradeSeen || {}, tradeLog: G.tradeLog || [], seen: G.seen || {}, pokedex: !!G.pokedex, repel: G.repel || 0, repelItem: G.repelItem || null, pcItems: G.pcItems || null, daycare: G.daycare ? { mon: G.daycare.mon, el: G.playFrames - G.daycare.t0 } : null, owned: G.owned || {}, hof: G.hof || [], map: G.mapId, x: p.x, y: p.y, dir: p.dir, mapName: G.mapName || '', bgm: G.bgm ? G.bgm.name : null,
   };
   try { localStorage.setItem(slotKey(curSlot()), JSON.stringify(data)); try { localStorage.setItem(LAST_SLOT_KEY, String(curSlot())); } catch (e) { } try { if (typeof CLOUD !== 'undefined') CLOUD.autoUpload(curSlot()); } catch (e) { } return true; } catch (e) { return false; }
@@ -342,7 +343,7 @@ function migrateSyms(d) {   // saves made before species were renamed to their c
   if (d.owned) for (const k of Object.keys(d.owned)) if (SYM_RENAME[k]) { d.owned[SYM_RENAME[k]] = d.owned[k]; delete d.owned[k]; }
 }
 function loadSave(d) {
-  migrateSyms(d);
+  migrateSyms(d); G.sid = typeof d.sid === 'string' ? d.sid : null;
   G.switches = d.switches; G.vars = d.vars; G.selfsw = d.selfsw; G.party = d.party; G.items = d.items; if (d.switches && d.switches[262] && d.items && !(d.items.S23NILOU > 0)) d.items.S23NILOU = 1;   /* the Saffron Gym never handed out its prize (the S23 phone) in older saves: give it back */ G.name = d.name; G.starterName = d.starterName; G.money = d.money; G.trainerId = d.trainerId;
   G.runningShoes = d.runningShoes; G.surfing = !!d.surfing; G.playFrames = d.playFrames; G.temp = {}; G.healPoint = d.healPoint || null; G.daycare = d.daycare ? { mon: d.daycare.mon, t0: G.playFrames - d.daycare.el } : null; G.erasedEv = d.erasedEv || {}; G.berries = d.berries || {}; G.box = d.box || []; G.pc = d.pc || null; G.tradeOut = d.tradeOut || []; G.tradePending = d.tradePending || null; G.tradeSeen = d.tradeSeen || {}; G.tradeLog = d.tradeLog || []; G.seen = d.seen || {}; G.pokedex = !!d.pokedex; G.repel = d.repel || 0; G.repelItem = d.repelItem || null; G.repelEnd = false; G.pcItems = d.pcItems || null; G.owned = d.owned || {}; G.hof = d.hof || [];
   enterMap(d.map, d.x, d.y, d.dir); if (d.bgm) playBGM(d.bgm);

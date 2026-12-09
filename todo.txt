@@ -18,4 +18,8 @@ autosave feature after every fight
 
 seafoam islands might still be bugged
 
+the ferry npc doesnt have everything localized
+
+the indigo league tp is getting unlocked before reaching the league building
+
 test the auto update on linux

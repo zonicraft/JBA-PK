@@ -23,6 +23,8 @@ const MM_ICON = {
   gear: MM_SVG('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
   dex: MM_SVG('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h5.2M15.3 12h5.2"/><circle cx="12" cy="12" r="2.6"/>'),
   down: MM_SVG('<path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/>'),
+  pkout: MM_SVG('<circle cx="10" cy="14" r="7"/><path d="M3 14h14"/><circle cx="10" cy="14" r="1.8"/><path d="M15 9l6-6M16 3h5v5"/>'),
+  pkin: MM_SVG('<circle cx="10" cy="14" r="7"/><path d="M3 14h14"/><circle cx="10" cy="14" r="1.8"/><path d="M21 3l-6 6M15 4v5h5"/>'),
   up: MM_SVG('<path d="M12 16V5m0 0l-4 4m4-4l4 4M5 20h14"/>'),
   trash: MM_SVG('<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/>'),
   plus: MM_SVG('<path d="M12 5v14M5 12h14"/>'),
@@ -118,7 +120,7 @@ const MM_CSS = `
 .pip.on{background:linear-gradient(135deg,#ffe27a,#ff9f1c);box-shadow:0 0 10px rgba(255,170,30,.7)}
 .party{display:flex;gap:2px;margin-top:12px;min-height:44px}
 .pi{width:44px;height:44px;image-rendering:pixelated;border-radius:12px;background:rgba(255,255,255,.07)}
-.s-last{position:absolute;left:18px;bottom:16px;right:112px;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s-last{display:block;margin-top:10px;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .s-tools{position:absolute;right:10px;bottom:8px;display:flex;gap:6px}
 .tool{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:19px;transition:transform .15s,box-shadow .15s,border-color .15s}
 .tool.danger{color:var(--danger)}
@@ -216,7 +218,7 @@ const MM_CSS = `
 .slot.empty .slot-main{padding-bottom:10px}
 .s-no{font-family:PkmnEms,"Segoe UI",system-ui,sans-serif;font-weight:400;font-size:19px;letter-spacing:.05em;color:var(--acc);background:rgba(0,0,0,.35);border-radius:0;padding:1px 10px;text-shadow:none}
 .s-name{font-family:PkmnEms,"Segoe UI",system-ui,sans-serif;font-weight:400;font-size:28px;letter-spacing:.03em;text-shadow:2px 2px 0 #383838}
-.s-last{left:28px;bottom:24px;right:120px}.s-tools{right:24px;bottom:18px}
+.s-tools{right:24px;bottom:18px}.slot.empty .s-tools{right:24px;bottom:18px}
 .pi{border-radius:0;background:rgba(0,0,0,.25)}
 .slot.empty b{font-family:PkmnEms,"Segoe UI",system-ui,sans-serif;font-weight:400;font-size:24px;letter-spacing:.04em;text-shadow:2px 2px 0 #383838}
 .mm-panel{padding:20px 22px}
@@ -239,6 +241,21 @@ const MM_CSS = `
 /* build version, bottom right of the main menu */
 .mm-ver{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2;display:none;color:var(--mut);font-size:15px;letter-spacing:.04em;opacity:.85;text-shadow:2px 2px 0 #383838;pointer-events:none;white-space:nowrap}
 #mainMenu[data-view=home] .mm-ver{display:block}
+/* export a Pokémon (for the WalkMon app) */
+#mainMenu[data-view=export] .v-export{display:flex}
+#mainMenu .v-export{zoom:var(--mmz,1)}
+.pkx-panel{width:min(940px,100%);display:flex;flex-direction:column;gap:12px}
+.pkx-panel h3{margin:10px 0 0;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.pkx-note{color:var(--mut);font-size:14px;padding:10px 4px}
+.pkx-row{display:grid;grid-template-columns:70px 1fr auto;gap:12px;align-items:center;text-align:left;border-radius:20px;border:1px solid var(--line);background:var(--glass);padding:12px 16px}
+.pkx-row .n{font-size:12px;letter-spacing:.14em;color:var(--mut);font-weight:800}
+.pkx-row b{display:block;font-size:17px}.pkx-row small{display:block;color:var(--mut);font-size:13px}
+.pkx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.pkx-mon{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:center;text-align:left;border-radius:18px;border:1px solid var(--line);background:var(--glass);padding:8px 12px}
+.pkx-mon canvas{width:56px;height:56px;image-rendering:pixelated}
+.pkx-mon b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pkx-mon small{display:block;color:var(--mut);font-size:12.5px}
+.pkx-mon.off{opacity:.45}
+.pkx-undo{align-self:flex-start}
 `;
 
 function mmEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -259,6 +276,135 @@ function mmAllSlots() { const a = []; for (let n = 1; n <= SAVE_SLOTS; n++) a.pu
 // the signed-in Google account is shown masked (parazoni@gmail.com -> p*****i@gmail.com), so screenshots and streams do not leak it
 function mmMaskEmail(e) { e = String(e || ''); const at = e.lastIndexOf('@'); if (at < 1) return ''; const u = e.slice(0, at); return (u.length > 1 ? u[0] + '*****' + u[u.length - 1] : u + '*****') + e.slice(at); }
 function mmDate(t) { if (!t) return ''; try { return new Date(t).toLocaleString([], { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+
+// ---- PKEXPORT BEGIN -------------------------------------------------------------------------------------------------------------
+// Export a Pokémon from a save into a .jbamon.json file for the WalkMon step-counter app. The Pokémon is removed from the save.
+// (This block is plain functions so it can be tested outside the game.)
+const MM_PKFILE = 'jba-pokemon', MM_EXPORT_BACKUP = 'jba_export_backup';
+// every Pokémon in a save: { where: 'party', i, mon } | { where: 'pc', b, i, mon } | { where: 'box', i, mon }
+function mmMonList(save) {
+  const out = [];
+  (save.party || []).forEach((mon, i) => { if (mon) out.push({ where: 'party', i, mon }); });
+  if (save.pc && Array.isArray(save.pc.boxes)) save.pc.boxes.forEach((bx, b) => ((bx && bx.mons) || []).forEach((mon, i) => { if (mon) out.push({ where: 'pc', b, i, mon }); }));
+  (save.box || []).forEach((mon, i) => { if (mon) out.push({ where: 'box', i, mon }); });
+  return out;
+}
+const mmMonKey = ent => ent.where + ':' + (ent.b === undefined ? '' : ent.b) + ':' + ent.i;
+function mmMonFind(save, key) { return mmMonList(save).find(e => mmMonKey(e) === key) || null; }
+function mmMonName(m) { const sp = D.SP[m.sym]; return m.nick || (sp && sp.name) || m.name || m.sym; }
+// null when the Pokémon may leave the save, otherwise the reason it can't
+function mmMonBlock(save, ent) {
+  const m = ent.mon;
+  if (!D.SP[m.sym]) return __('Unknown species');
+  if (m.cheat) return __('Made with cheats');
+  if (m.item) return __('Holding an item');
+  if (ent.where === 'party' && !save.party.some(q => q && q !== m && q.hp > 0)) return __('Your last healthy Pokémon');
+  return null;
+}
+function mmMonRemove(save, ent) {
+  if (ent.where === 'party') save.party.splice(ent.i, 1);
+  else if (ent.where === 'pc') save.pc.boxes[ent.b].mons[ent.i] = null;
+  else save.box.splice(ent.i, 1);
+}
+const mmNewId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+function mmMonFile(save, slot, ent, sprite) {
+  const m = ent.mon, sp = D.SP[m.sym];
+  if (!save.sid) save.sid = mmNewId('s');   // a save made before saves had ids gets its id now (it is stored with the save right after the export)
+  return {
+    format: MM_PKFILE, version: 1, exported: new Date().toISOString(),
+    game: { version: save.gv || null, trainer: save.name, slot, saveId: save.sid, trainerId: save.trainerId || null, uid: mmNewId('m') },
+    species: { id: m.sym, name: sp.name, dex: sp.id, growth: sp.growth || 'Medium', types: sp.types || [] },
+    mon: JSON.parse(JSON.stringify(m)),
+    sprite: sprite || null,
+  };
+}
+function mmMonFileName(file) {
+  const safe = String(file.mon.nick || file.species.name).replace(/[^\w-]+/g, '') || 'Pokemon', d = new Date(), z = n => String(n).padStart(2, '0');
+  return 'JBA-' + safe + '-Lv' + file.mon.lvl + '-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()) + '.jbamon.json';
+}
+
+// ---- IMPORT: a .jbamon.json file goes back into the save it was taken from
+// { file } | { error }
+function mmImportParse(text) {
+  let f = null; try { f = JSON.parse(text); } catch (e) { return { error: __("That is not a valid file.") }; }
+  if (!f || f.format !== MM_PKFILE) return { error: __("That is not a Pokémon file from the game.") };
+  if (f.version !== 1) return { error: __('This file was made by a newer version.') };
+  const m = f.mon;
+  if (!m || typeof m !== 'object' || typeof m.sym !== 'string' || !Array.isArray(m.ivs) || m.ivs.length !== 6 || !Array.isArray(m.evs) || m.evs.length !== 6 || !Array.isArray(m.moves)) return { error: __('The file is missing the Pokémon data.') };
+  if (!D.SP[m.sym]) return { error: __('This game does not have the species in the file ({0}).', m.sym) };
+  if (!Number.isInteger(m.lvl) || m.lvl < 1 || m.lvl > 100 || !Number.isInteger(m.exp) || m.exp < 0) return { error: __('The level or experience in the file is not valid.') };
+  return { file: f };
+}
+// the saves this Pokémon may go back to: the one with the same id, or (files from before saves had ids) the same slot, trainer name and trainer id
+function mmImportTargets(file, slots) {
+  const g = file.game || {}, ok = slots.filter(s => s.save);
+  if (typeof g.saveId === 'string') { const hit = ok.filter(s => s.save.sid === g.saveId); if (hit.length) return { exact: true, slots: hit }; }
+  const legacy = ok.filter(s => !s.save.sid && s.n === g.slot && s.save.name === g.trainer && (g.trainerId == null || s.save.trainerId === g.trainerId));
+  return { exact: false, slots: legacy };
+}
+function mmMonCount(save) { return mmMonList(save).length; }
+function mmMonHas(save, uid) { return mmMonList(save).some(e => e.mon.pkuid === uid); }
+// puts the Pokémon in the party, or in the first free PC place; returns 'party' | 'PC' | null (no room)
+function mmMonPlace(save, mon) {
+  if (save.party.length < 6) { save.party.push(mon); return 'party'; }
+  if (!save.pc) { save.pc = { cur: 0, boxes: [] }; for (let i = 0; i < 40; i++) save.pc.boxes.push({ name: 'Box ' + (i + 1), bg: i, mons: new Array(30).fill(null) }); }
+  const n = save.pc.boxes.length, cur = save.pc.cur | 0;
+  for (let k = 0; k < n; k++) { const b = save.pc.boxes[(cur + k) % n], i = b.mons.findIndex(m => !m); if (i >= 0) { b.mons[i] = mon; return 'PC'; } }
+  return null;
+}
+// the Pokémon as it goes back into the save: new level and experience, stats worked out again
+function mmImportMon(file) {
+  const m = JSON.parse(JSON.stringify(file.mon));
+  if (file.game && file.game.uid) m.pkuid = file.game.uid;
+  refreshStats(m); m.hp = Math.min(m.hp | 0, m.maxhp);
+  return m;
+}
+// ---- the cache of exported Pokémon: a copy of every exported file stays in this browser, so a lost file is not a lost Pokémon
+const MM_EXPORT_CACHE = 'jba_export_cache', MM_CACHE_MAX = 40;
+function mmCacheGet() { try { const a = JSON.parse(localStorage.getItem(MM_EXPORT_CACHE) || '[]'); return Array.isArray(a) ? a.filter(e => e && e.file && e.file.game && e.file.mon) : []; } catch (e) { return []; } }
+function mmCacheSet(a) { try { localStorage.setItem(MM_EXPORT_CACHE, JSON.stringify(a)); return true; } catch (e) { return false; } }
+function mmCachePut(file) {
+  const f = JSON.parse(JSON.stringify(file)); f.sprite = null;
+  const a = mmCacheGet().filter(e => e.file.game.uid !== f.game.uid); a.unshift({ t: Date.now(), file: f });
+  while (a.length > MM_CACHE_MAX) a.pop();
+  while (a.length && !mmCacheSet(a)) a.pop();   // browser out of space: keep what fits
+}
+function mmCacheDrop(uid) { if (uid) mmCacheSet(mmCacheGet().filter(e => e.file.game.uid !== uid)); }
+// the "undo" copy, only while the save has not been played since the export
+function mmExportBackup() {
+  try {
+    const b = JSON.parse(localStorage.getItem(MM_EXPORT_BACKUP) || 'null'); if (!b || !b.slot || typeof b.raw !== 'string') return null;
+    const cur = JSON.parse(localStorage.getItem(slotKey(b.slot)) || 'null'); if (!cur || cur.t !== b.afterT) return null;
+    return b;
+  } catch (e) { return null; }
+}
+// resolves to { name, where } once the file is written (browser: the download starts; Android: the native plugin writes it)
+function mmDownload(name, text) {
+  const cap = window.Capacitor;
+  if (cap && typeof cap.getPlatform === 'function' && cap.getPlatform() === 'android') {
+    try { return jbaPlugin('SaveFile').save({ name, text }).then(r => ({ name, where: (r && r.where) || 'Downloads' })); } catch (e) { return Promise.reject(e); }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name;
+  a.style.display = 'none'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  return Promise.resolve({ name, where: 'Downloads' });
+}
+// the Pokémon's front sprite as a PNG data URL (so the WalkMon app doesn't need the game's files); null if it can't be read
+async function mmSpriteData(sym) {
+  try {
+    const sp = D.SP[sym]; if (!sp || typeof img !== 'function') return null;
+    const key = sprKey(sp);
+    for (let k = 0; k < 30; k++) {
+      const im = img('battlers', key);
+      if (im && im.width > 0 && im.height > 0 && im.complete !== false) {
+        const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0);
+        return c.toDataURL('image/png');
+      }
+      await new Promise(r => setTimeout(r, 100));
+    }
+  } catch (e) { }
+  return null;
+}
+// ---- PKEXPORT END ---------------------------------------------------------------------------------------------------------------
 
 class MainMenu {
   constructor() { this.view = 'home'; this.focused = null; this.result = null; this.done = false; this.dlg = null; this.toastT = 0; this.prevView = 'home'; }
@@ -289,6 +435,8 @@ class MainMenu {
       // slots
       '<section class="mm-v v-slots"><div class="mm-head"><button class="mm-round" data-f data-act="back" aria-label="Back">' + MM_ICON.back + '</button><div><h2>Choose your save file</h2><p>Open a file to continue, or pick an empty slot to start a new game.</p></div></div>' +
       '<div class="mm-slots"></div></section>' +
+      // export a Pokémon (WalkMon app)
+      '<section class="mm-v v-export"><div class="mm-head" style="width:min(940px,100%)"><button class="mm-round" data-f data-act="back" aria-label="Back">' + MM_ICON.back + '</button><div><h2 data-pkx-title>Export Pokémon</h2><p data-pkx-sub></p></div></div><div class="pkx-panel"></div></section>' +
       // cloud saves
       '<section class="mm-v v-cloud"><div class="mm-head" style="width:min(900px,100%)"><button class="mm-round" data-f data-act="back" aria-label="Back">' + MM_ICON.back + '</button><div><h2>Cloud saves</h2><p>Upload your saves to your own Google Drive and download them on any device.</p></div></div><div class="cld-panel"></div></section>' +
       // settings
@@ -336,6 +484,7 @@ class MainMenu {
     if (view === 'slots') this.renderSlots();
     if (view === 'home') this.renderHomeContinue();
     if (view === 'cloud') this.renderCloud();
+    if (view === 'export') this.renderExport();
     this.sync();
     const list = this.focusables(); let f = focusSel && list.find(el => el.matches(focusSel));
     if (!f) f = view === 'home' ? (list.find(el => el.dataset.act === 'continue') || list.find(el => el.hasAttribute('data-main'))) : view === 'settings' ? (list.find(el => el.classList.contains('set-row')) || list[0]) : list[0];
@@ -363,7 +512,7 @@ class MainMenu {
       return '<div class="slot"' + st + '><button class="slot-main" data-f data-act="open" data-n="' + n + '"><div class="s-top">' + no + '<span class="s-time">' + MM_ICON.clock + fmtTime(sv.playFrames || 0) + '</span></div>' +
         '<div class="s-body"><div class="s-info"><div class="s-name">' + mmEsc(sv.name) + '</div><div class="s-loc">' + MM_ICON.pin + '<span>' + mmEsc(mapNameOf(sv.map)) + '</span></div><div class="pips" title="' + b + ' badges">' + pips + '</div></div></div>' +
         '<div class="party">' + party + '</div><div class="s-last">' + mmEsc(n === lastN ? __('Last played · {0}', mmDate(sv.t)) : __('Saved {0}', mmDate(sv.t))) + '</div></button>' +
-        '<div class="s-tools"><button class="tool" data-f data-act="export" data-n="' + n + '" title="Export to a file" aria-label="Export slot ' + n + '">' + MM_ICON.down + '</button><button class="tool danger" data-f data-act="delete" data-n="' + n + '" title="Delete" aria-label="Delete slot ' + n + '">' + MM_ICON.trash + '</button></div></div>';
+        '<div class="s-tools"><button class="tool" data-f data-act="pkx-slot" data-n="' + n + '" title="' + mmEsc(__('Export a Pokémon')) + '" aria-label="' + mmEsc(__('Export a Pokémon from slot {0}', n)) + '">' + MM_ICON.pkout + '</button><button class="tool" data-f data-act="pki-slot" data-n="' + n + '" title="' + mmEsc(__('Import a Pokémon')) + '" aria-label="' + mmEsc(__('Import a Pokémon into slot {0}', n)) + '">' + MM_ICON.pkin + '</button><button class="tool" data-f data-act="export" data-n="' + n + '" title="Export to a file" aria-label="Export slot ' + n + '">' + MM_ICON.down + '</button><button class="tool danger" data-f data-act="delete" data-n="' + n + '" title="Delete" aria-label="Delete slot ' + n + '">' + MM_ICON.trash + '</button></div></div>';
     }).join('');
     this.paint(grid);
     if (keep) { const f = grid.querySelector('[data-act="' + keep + '"][data-n="' + this.focused.dataset.n + '"]') || grid.querySelector('.slot-main'); if (f) this.setFocus(f); }
@@ -419,7 +568,8 @@ class MainMenu {
   }
   goBack() {
     if (this.dlg) { this.closeDlg(false); sfx('back'); return; }
-    if (this.view === 'slots' || this.view === 'settings' || this.view === 'controls' || this.view === 'cloud') { sfx('back'); this.go('home', '[data-act="' + (this.view === 'slots' ? 'play' : this.view) + '"]'); }
+    if (this.view === 'export') { sfx('back'); const n = this.exp && this.exp.slot; this.go('slots', n ? '.slot-main[data-n="' + n + '"]' : null); return; }
+    if (this.view === 'slots' || this.view === 'settings' || this.view === 'controls' || this.view === 'cloud' || this.view === 'export') { sfx('back'); this.go('home', '[data-act="' + (this.view === 'slots' ? 'play' : this.view === 'export' ? 'pkx' : this.view) + '"]'); }
   }
 
   // ------------------------------------------------------------ actions
@@ -466,6 +616,13 @@ class MainMenu {
         }
         sfx(r ? 'ok' : 'buzzer'); this.toast(r === null ? 'Nothing to export.' : r === false ? 'That save is damaged and could not be exported.' : __('Exported {0}', r)); break; }
       case 'import': sfx('ok'); this.importInto(+d.n); break;
+      case 'pkx-mon': sfx('ok'); this.pkxAsk(d); break;
+      case 'pkx-undo': sfx('ok'); this.pkxUndo(); break;
+      case 'pkx-slot': sfx('ok'); this.pkxOpen(+d.n); break;
+      case 'pki-slot': sfx('ok'); this.pkiOpen(+d.n); break;
+      case 'pki-file': sfx('ok'); this.pkiStart(); break;
+      case 'pki-cache': { const e = mmCacheGet().find(x => x.file.game.uid === d.u); if (!e) { sfx('buzzer'); this.toast(__('That Pokémon is no longer in the list.')); this.renderExport(); break; } sfx('ok'); this.imp = e.file; this.pkiAsk(this.exp && this.exp.slot); break; }
+      case 'pki-forget': sfx('ok'); this.confirm({ title: __('Forget this Pokémon?'), text: __('Removes the saved copy. If you no longer have its file either, it is gone for good.'), yes: __('Forget'), danger: true }, () => { mmCacheDrop(d.u); this.renderExport(); }); break;
       case 'delete': sfx('ok'); this.confirmDelete(+d.n); break;
       case 'dlg-yes': if (this.dlg && this.dlg.collect) this.dlg.vals = this.dlg.collect(); this.closeDlg(true); break;
       case 'dlg-no': sfx('back'); this.closeDlg(false); break;
@@ -740,6 +897,114 @@ class MainMenu {
       this.updSay('The update failed (' + msg.replace(/^Error invoking remote method '[^']*': (Error: )?/, '') + '). Press Update to try again.', 'Update');
     }
     this.updBusy = false;
+  }
+  // ------------------------------------------------------------ export a Pokémon for the WalkMon app (helpers: PKEXPORT block above the class)
+  renderExport() {
+    const box = this.root.querySelector('.pkx-panel'); if (!box) return;
+    const ttl = this.root.querySelector('[data-pkx-title]'), sub = this.root.querySelector('[data-pkx-sub]');
+    const ex = this.exp || { step: 'mon', slot: 0 }, s = mmSlot(ex.slot);
+    if (!s.save) { this.go('slots'); return; }
+    const sv = s.save, who = __('Slot {0} · {1}', ex.slot, sv.name);
+    if (ex.step === 'import') {
+      ttl.textContent = __('Import Pokémon');
+      sub.textContent = __('{0}. Put a Pokémon from the WalkMon app into this save.', who);
+      let html = '<button class="pkx-row" data-f data-act="pki-file"><span class="n">' + mmEsc(__('FILE')) + '</span><span><b>' + mmEsc(__('Choose a file…')) + '</b><small>' + mmEsc(__('A .jbamon.json file from the WalkMon app')) + '</small></span><span class="ic">' + MM_ICON.up + '</span></button>';
+      const list = mmCacheGet().filter(e => mmImportTargets(e.file, [s]).slots.length);
+      if (list.length) html += '<h3>' + mmEsc(__('Exported from this save')) + '</h3><div class="pkx-grid">' + list.map(e => { const m = e.file.mon, g = e.file.game || {};
+        return '<div class="pkx-mon" style="grid-template-columns:56px 1fr auto"><canvas width="64" height="64" data-sym="' + mmEsc(m.sym) + '"></canvas><button data-f data-act="pki-cache" data-u="' + mmEsc(g.uid) + '" style="text-align:left;background:none;border:0;color:inherit;font:inherit"><b style="display:block;font-size:15px">' + mmEsc(mmMonName(m)) + '</b><small style="display:block;color:var(--mut)">' + mmEsc(__('Lv. {0} · {1}', m.lvl | 0, mmDate(e.t))) + '</small></button><button class="mm-round" data-f data-act="pki-forget" data-u="' + mmEsc(g.uid) + '" aria-label="' + mmEsc(__('Forget')) + '" style="width:34px;height:34px">×</button></div>'; }).join('') + '</div>';
+      box.innerHTML = html; this.paint(box); this.setFocus(box.querySelector('[data-f]') || null); return;
+    }
+    ttl.textContent = __('Export Pokémon');
+    sub.textContent = __('{0}. The Pokémon leaves this save and becomes a file for the WalkMon app.', who);
+    const card = ent => {
+      const m = ent.mon, sp = D.SP[m.sym], why = mmMonBlock(sv, ent);
+      const inner = '<canvas width="64" height="64" data-sym="' + mmEsc(m.sym) + '"></canvas><span><b>' + mmEsc(mmMonName(m)) + (m.shiny ? ' ★' : '') + '</b><small>' + mmEsc(__('Lv. {0}', m.lvl | 0)) +
+        (m.nick && sp ? ' · ' + mmEsc(sp.name) : '') + (why ? ' · ' + mmEsc(why) : '') + '</small></span>';
+      return why ? '<div class="pkx-mon off">' + inner + '</div>' : '<button class="pkx-mon" data-f data-act="pkx-mon" data-key="' + mmEsc(mmMonKey(ent)) + '">' + inner + '</button>';
+    };
+    const list = mmMonList(sv), groups = [];
+    const add = (title, ents) => { if (ents.length) groups.push('<h3>' + mmEsc(title) + '</h3><div class="pkx-grid">' + ents.map(card).join('') + '</div>'); };
+    add(__('Party'), list.filter(e => e.where === 'party'));
+    const boxes = {}; list.filter(e => e.where === 'pc').forEach(e => { (boxes[e.b] = boxes[e.b] || []).push(e); });
+    Object.keys(boxes).map(Number).sort((a, b) => a - b).forEach(b => { const bx = sv.pc.boxes[b]; add((bx && bx.name) || __('Box {0}', b + 1), boxes[b]); });
+    add(__('Storage'), list.filter(e => e.where === 'box'));
+    let html = groups.length ? groups.join('') : '<div class="pkx-note">' + mmEsc(__('This save has no Pokémon.')) + '</div>';
+    const bk = mmExportBackup();
+    if (bk && bk.slot === ex.slot) html += '<button class="mm-btn pkx-undo" data-f data-act="pkx-undo"><span>' + mmEsc(__('Undo the last export')) + '<small>' + mmEsc(bk.label) + '</small></span></button>';
+    box.innerHTML = html; this.paint(box);
+    const f = box.querySelector('[data-f]'); this.setFocus(f || null);
+    const v = this.root.querySelector('.mm-v.v-export'); if (v) v.scrollTop = 0;
+  }
+  pkxOpen(n) { this.exp = { step: 'mon', slot: n }; this.go('export', '.pkx-mon'); }
+  pkiOpen(n) { this.exp = { step: 'import', slot: n }; this.go('export', '[data-act="pki-file"]'); }
+  pkxAsk(d) {
+    const ex = this.exp, s = ex && mmSlot(ex.slot); if (!s || !s.save) return this.toast(__('That save could not be read.'));
+    const ent = mmMonFind(s.save, d.key); if (!ent) return this.toast(__('That Pokémon is no longer in the save.'));
+    const why = mmMonBlock(s.save, ent); if (why) return this.toast(__("{0}: it can't be exported.", why));
+    const snap = JSON.stringify(ent.mon), nm = mmMonName(ent.mon), slot = ex.slot, key = d.key;
+    this.confirm({ title: __('Export {0}?', nm), text: __('{0} (Lv. {1}) leaves save slot {2} now and is saved as a file for the WalkMon app. You can undo this from this screen until you play that save again.', nm, ent.mon.lvl | 0, slot), yes: __('Export') }, () => this.pkxDo(slot, key, snap));
+  }
+  async pkxDo(slot, key, snap) {
+    if (this.pkxBusy) return; this.pkxBusy = true;
+    try {
+      let raw = null; try { raw = localStorage.getItem(slotKey(slot)); } catch (e) { }
+      let sv = null; try { sv = JSON.parse(raw); } catch (e) { }
+      if (!raw || !validSaveData(sv)) throw new Error(__('That save could not be read.'));
+      try { migrateSyms(sv); } catch (e) { }
+      const ent = mmMonFind(sv, key);
+      if (!ent || JSON.stringify(ent.mon) !== snap) throw new Error(__('The save changed. Open Export again.'));
+      const why = mmMonBlock(sv, ent); if (why) throw new Error(__("{0}: it can't be exported.", why));
+      const file = mmMonFile(sv, slot, ent, await mmSpriteData(ent.mon.sym)), name = mmMonFileName(file);
+      await mmDownload(name, JSON.stringify(file));      // 1) the file first: if it can't be written, the save stays untouched
+      mmMonRemove(sv, ent); sv.t = Date.now();            // 2) then the Pokémon leaves the save (the old save is kept for "Undo")
+      let undo = true;
+      try { localStorage.setItem(MM_EXPORT_BACKUP, JSON.stringify({ slot, raw, afterT: sv.t, label: __('{0} from slot {1}', mmMonName(file.mon), slot), file: name, uid: file.game.uid })); } catch (e) { undo = false; }
+      try { localStorage.setItem(slotKey(slot), JSON.stringify(sv)); } catch (e) { try { localStorage.removeItem(MM_EXPORT_BACKUP); } catch (e2) { } throw new Error(__('The file was saved ({0}) but the save could not be updated, so the Pokémon is still in it.', name)); }
+      mmCachePut(file);
+      sfx('ok'); this.toast(undo ? __('{0} exported as {1}', mmMonName(file.mon), name) : __('{0} exported as {1} (no undo: the browser is out of storage)', mmMonName(file.mon), name));
+      this.exp = { step: 'mon', slot }; this.renderExport();
+    } catch (e) { sfx('buzzer'); this.toast(String((e && e.message) || e)); }
+    finally { this.pkxBusy = false; }
+  }
+  // ---- import a Pokémon file from the WalkMon app into the save of this slot
+  async pkiStart() {
+    const text = await pickSaveFile(); if (text === null || this.done) return;
+    const r = mmImportParse(text); if (r.error) { sfx('buzzer'); return this.toast(r.error); }
+    this.imp = r.file; this.pkiAsk(this.exp && this.exp.slot);
+  }
+  pkiAsk(n) {
+    const f = this.imp, s = mmSlot(n); if (!f || !s.save) return this.toast(__('That save could not be read.'));
+    const nm = mmMonName(f.mon), g = f.game || {}, home = typeof g.saveId === 'string' && g.saveId === s.save.sid;
+    if (f.game && f.game.uid && mmMonHas(s.save, f.game.uid)) { sfx('buzzer'); return this.toast(__('{0} is already in that save.', nm)); }
+    const text = (s.save.party.length < 6 ? __('{0} (Lv. {1}) goes into the party of {2}\'s save, slot {3}.', nm, f.mon.lvl | 0, s.save.name, n) : __('{0} (Lv. {1}) goes into the PC of {2}\'s save, slot {3}.', nm, f.mon.lvl | 0, s.save.name, n))
+      + (home ? '' : ' ' + __('This is not the save it was taken from.')) + ' ' + __('Its stats are worked out again for the new level.');
+    this.confirm({ title: __('Put {0} back?', nm), text, yes: __('Import') }, () => this.pkiDo(n));
+  }
+  pkiDo(n) {
+    if (this.pkiBusy) return; this.pkiBusy = true;
+    try {
+      const f = this.imp; if (!f) throw new Error(__('Open Import again.'));
+      let raw = null; try { raw = localStorage.getItem(slotKey(n)); } catch (e) { }
+      let sv = null; try { sv = JSON.parse(raw); } catch (e) { }
+      if (!raw || !validSaveData(sv)) throw new Error(__('That save could not be read.'));
+      try { migrateSyms(sv); } catch (e) { }
+      if (f.game && f.game.uid && mmMonHas(sv, f.game.uid)) throw new Error(__('{0} is already in that save.', mmMonName(f.mon)));
+      const mon = mmImportMon(f), where = mmMonPlace(sv, mon); if (!where) throw new Error(__('That save has no room left in the party or the PC.'));
+      sv.t = Date.now();
+      try { localStorage.setItem(slotKey(n), JSON.stringify(sv)); } catch (e) { throw new Error(__('The save could not be stored in this browser.')); }
+      mmCacheDrop(f.game && f.game.uid); this.imp = null; sfx('ok');
+      this.go('slots', '.slot-main[data-n="' + n + '"]');
+      this.toast(where === 'party' ? __('{0} is now in the party of {1}\'s save (slot {2}).', mmMonName(mon), sv.name, n) : __('{0} is now in the PC of {1}\'s save (slot {2}).', mmMonName(mon), sv.name, n));
+    } catch (e) { sfx('buzzer'); this.toast(String((e && e.message) || e)); }
+    finally { this.pkiBusy = false; }
+  }
+  pkxUndo() {
+    const bk = mmExportBackup(); if (!bk) { this.renderExport(); return this.toast(__('There is nothing to undo.')); }
+    this.confirm({ title: __('Undo the last export?'), text: __('Puts {0} back in the save. If you already loaded its file into the WalkMon app, remove it there first or the Pokémon will exist twice.', bk.label), yes: __('Undo'), danger: true }, () => {
+      const again = mmExportBackup(); if (!again) return this.toast(__('The save changed since, so it can no longer be undone.'));
+      try { localStorage.setItem(slotKey(again.slot), again.raw); localStorage.removeItem(MM_EXPORT_BACKUP); mmCacheDrop(again.uid); } catch (e) { return this.toast(__('The save could not be restored.')); }
+      sfx('ok'); this.toast(__('Put back in slot {0}.', again.slot)); this.renderExport();
+    });
   }
   toast(msg) {
     const t = this.root.querySelector('.mm-toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(this.toastT); this.toastT = setTimeout(() => t.classList.remove('show'), 3200);

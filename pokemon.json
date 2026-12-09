@@ -45590,7 +45590,7 @@
    "SpAtk": 106,
    "SpDef": 71
   },
-  "gender": "AlwaysFemale",
+  "gender": "AlwaysMale",
   "growthRate": "Erratic",
   "baseExp": 45,
   "catchRate": 212,
@@ -101755,7 +101755,7 @@
   "evo": "",
   "role": "Special Attacker",
   "series": "Fate",
-  "sprite":"275_1",
+  "sprite": "275_1",
   "megaOf": "NITOCRIS"
  }
 }
